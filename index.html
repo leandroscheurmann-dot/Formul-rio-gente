@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -74,6 +75,10 @@
   .gs-footer { text-align: center; font-size: 12px; color: #9aa3ae; margin-top: 1.5rem; padding-bottom: 1rem; line-height: 1.6; }
   @media (max-width: 520px) { .gs-row { grid-template-columns: 1fr; } .gs-urgencia { grid-template-columns: 1fr; } .gs-header h1 { font-size: 19px; } }
 </style>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script type="text/javascript">
+  emailjs.init("4tSht6o6hSSwbSdDt");
+</script>
 </head>
 <body>
 <div class="page-wrap">
@@ -209,6 +214,13 @@
       <span class="gs-hint">Explique o que precisa e para que vai ser usado</span>
       <textarea id="descricao" rows="3" placeholder="Ex: Preciso de um card para WhatsApp apresentando as coberturas do seguro auto para corretores da regional sul..."></textarea>
     </div>
+
+    <div class="gs-field">
+      <label class="gs-label">Fonte da informação</label>
+      <span class="gs-hint">CG do produto, apresentação comercial, regulamento, etc.</span>
+      <input type="text" id="fonte" placeholder="Ex: CG Automóvel 2024, slide da última reunião de produto...">
+    </div>
+  </div>
 
   <div class="gs-section">
     <div class="gs-section-title">
@@ -477,11 +489,33 @@ document.getElementById("btn-enviar").addEventListener("click", function() {
   }
 
   var corpo = linhas.join("\n");
-  var destinatario = "leandro.scheurmann@genteseguradora.com.br";
-  var assunto = encodeURIComponent("[Demanda Marketing] " + produto + " - " + nome);
-  var corpoEncoded = encodeURIComponent(corpo);
-  window.location.href = "mailto:" + destinatario + "?subject=" + assunto + "&body=" + corpoEncoded;
-  mostrarAlerta("Abrindo seu cliente de e-mail com a solicitacao preenchida. Basta enviar.", "ok");
+  var assuntoTexto = "[Demanda Marketing] " + produto + " - " + nome;
+
+  var btnEnviar = document.getElementById("btn-enviar");
+  btnEnviar.disabled = true;
+  btnEnviar.textContent = "Enviando...";
+
+  emailjs.send("service_76wp42s", "template_lfjn3fm", {
+    assunto: assuntoTexto,
+    mensagem: corpo
+  }).then(function() {
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = "Enviar solicitação";
+    mostrarAlerta("Solicitação enviada com sucesso!", "ok");
+    // Limpar formulário
+    document.querySelectorAll("input[type=text], input[type=email], input[type=url], input[type=date], textarea").forEach(function(el) { el.value = ""; });
+    document.querySelectorAll("select").forEach(function(el) { el.value = ""; });
+    document.querySelectorAll(".gs-chip").forEach(function(el) { el.classList.remove("ativo"); el.querySelector("input").checked = false; });
+    document.querySelectorAll(".gs-urg").forEach(function(el) { el.classList.remove("ativo"); });
+    document.getElementById("lista-anexos").innerHTML = "";
+    arquivosSelecionados = [];
+    urgenciaSelecionada = "";
+  }, function(error) {
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = "Enviar solicitação";
+    mostrarAlerta("Erro ao enviar. Tente novamente.", "erro");
+    console.error("EmailJS erro:", error);
+  });
 });
 </script>
 </body>
